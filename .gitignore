@@ -1,3 +1,11 @@
 node_modules
 dist
 .env
+
+# Archivos sensibles y datos
+*.txt
+*.xlsx
+~$*
+
+.vercel
+.env*

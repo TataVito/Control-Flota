@@ -6,7 +6,7 @@ export default function AdminLogin({ onAcceso }) {
 
   function handleSubmit(e) {
     e.preventDefault()
-    if (pass === import.meta.env.VITE_ADMIN_PASSWORD) {
+if (pass === import.meta.env.VITE_ADMIN_PASSWORD) {
       sessionStorage.setItem('admin_auth', '1')
       onAcceso()
     } else {
