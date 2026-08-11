@@ -7,12 +7,20 @@ function fmtFecha(fecha) {
   return fecha ? new Date(fecha + 'T00:00:00').toLocaleDateString('es-CL') : '—'
 }
 
+function fmtAceite(v) {
+  if (v.km_actuales == null || v.km_ultimo_cambio_aceite == null || !v.intervalo_cambio_aceite) return '—'
+  const faltan = v.km_ultimo_cambio_aceite + v.intervalo_cambio_aceite - v.km_actuales
+  return faltan <= 0
+    ? `Vencido (${Math.abs(faltan).toLocaleString('es-CL')} km)`
+    : `Faltan ${faltan.toLocaleString('es-CL')} km`
+}
+
 const VACIO = {
   patente: '', marca: '', modelo: '', anio: '', color: '',
   tipo: '', km_actuales: '', capacidad: '',
   vencimiento_seguro: '', vencimiento_revision_tecnica: '',
   vencimiento_permiso_circulacion: '', vencimiento_revision_gases: '',
-  km_mantencion: '',
+  km_mantencion: '', km_ultimo_cambio_aceite: '', intervalo_cambio_aceite: '',
 }
 
 function Modal({ vehiculo, onCerrar, onGuardado }) {
@@ -28,6 +36,8 @@ function Modal({ vehiculo, onCerrar, onGuardado }) {
       vencimiento_permiso_circulacion: vehiculo.vencimiento_permiso_circulacion ?? '',
       vencimiento_revision_gases: vehiculo.vencimiento_revision_gases ?? '',
       km_mantencion: vehiculo.km_mantencion ?? '',
+      km_ultimo_cambio_aceite: vehiculo.km_ultimo_cambio_aceite ?? '',
+      intervalo_cambio_aceite: vehiculo.intervalo_cambio_aceite ?? '',
     }
   )
   const [guardando, setGuardando] = useState(false)
@@ -56,6 +66,8 @@ function Modal({ vehiculo, onCerrar, onGuardado }) {
       vencimiento_permiso_circulacion: form.vencimiento_permiso_circulacion || null,
       vencimiento_revision_gases: form.vencimiento_revision_gases || null,
       km_mantencion: form.km_mantencion !== '' ? Number(form.km_mantencion) : null,
+      km_ultimo_cambio_aceite: form.km_ultimo_cambio_aceite !== '' ? Number(form.km_ultimo_cambio_aceite) : null,
+      intervalo_cambio_aceite: form.intervalo_cambio_aceite !== '' ? Number(form.intervalo_cambio_aceite) : null,
     }
 
     setGuardando(true)
@@ -135,6 +147,14 @@ function Modal({ vehiculo, onCerrar, onGuardado }) {
             <label className="block text-xs font-medium text-gray-500 mb-1">Km próxima mantención</label>
             <input type="number" name="km_mantencion" value={form.km_mantencion} onChange={handleChange} placeholder="Ej: 150000" className={inputCls} />
           </div>
+          <div>
+            <label className="block text-xs font-medium text-gray-500 mb-1">Km último cambio de aceite</label>
+            <input type="number" name="km_ultimo_cambio_aceite" value={form.km_ultimo_cambio_aceite} onChange={handleChange} placeholder="Ej: 120000" className={inputCls} />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-gray-500 mb-1">Cada cuántos km cambiar aceite</label>
+            <input type="number" name="intervalo_cambio_aceite" value={form.intervalo_cambio_aceite} onChange={handleChange} placeholder="Ej: 5000" className={inputCls} />
+          </div>
         </div>
 
         {error && <p className="mx-5 mb-3 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{error}</p>}
@@ -209,6 +229,7 @@ export default function GestionVehiculos() {
                 <th className="px-4 py-3 whitespace-nowrap">Permiso Circ.</th>
                 <th className="px-4 py-3 whitespace-nowrap">Rev. Gases</th>
                 <th className="px-4 py-3 whitespace-nowrap">Km Mantención</th>
+                <th className="px-4 py-3 whitespace-nowrap">Cambio Aceite</th>
                 <th className="px-4 py-3"></th>
               </tr>
             </thead>
@@ -225,6 +246,7 @@ export default function GestionVehiculos() {
                   <td className="px-4 py-3 whitespace-nowrap">{fmtFecha(v.vencimiento_permiso_circulacion)}</td>
                   <td className="px-4 py-3 whitespace-nowrap">{fmtFecha(v.vencimiento_revision_gases)}</td>
                   <td className="px-4 py-3 whitespace-nowrap">{v.km_mantencion != null ? v.km_mantencion.toLocaleString('es-CL') + ' km' : '—'}</td>
+                  <td className="px-4 py-3 whitespace-nowrap">{fmtAceite(v)}</td>
                   <td className="px-4 py-3 flex gap-2 justify-end">
                     <button onClick={() => setModal(v)}
                       className="text-xs px-2 py-1 rounded border border-gray-300 text-gray-500 hover:bg-gray-100">

@@ -40,6 +40,38 @@ function BadgeFecha({ label, fecha }) {
   )
 }
 
+function calcularAceite(vehiculo) {
+  const { km_actuales, km_ultimo_cambio_aceite, intervalo_cambio_aceite } = vehiculo
+  if (km_actuales == null || km_ultimo_cambio_aceite == null || !intervalo_cambio_aceite) return null
+  const faltan = km_ultimo_cambio_aceite + intervalo_cambio_aceite - km_actuales
+  const estado = faltan <= 0 ? 'vencido' : faltan <= 1000 ? 'próximo' : null
+  return { faltan, estado }
+}
+
+function BadgeAceite({ vehiculo }) {
+  const info = calcularAceite(vehiculo)
+  if (!info) return null
+  const { faltan, estado } = info
+  const color =
+    estado === 'vencido'
+      ? 'bg-red-100 text-red-700 border-red-200'
+      : estado === 'próximo'
+      ? 'bg-yellow-100 text-yellow-700 border-yellow-200'
+      : 'bg-green-50 text-green-700 border-green-200'
+
+  return (
+    <div className={`border rounded-lg px-3 py-2 ${color}`}>
+      <p className="text-xs font-medium">Cambio de aceite</p>
+      <p className="text-sm font-bold">
+        {faltan <= 0
+          ? `Vencido hace ${Math.abs(faltan).toLocaleString('es-CL')} km`
+          : `Faltan ${faltan.toLocaleString('es-CL')} km`}
+      </p>
+      {estado && <p className="text-xs mt-0.5 font-semibold uppercase tracking-wide">{estado}</p>}
+    </div>
+  )
+}
+
 export default function VehiculoInfo({ vehiculo }) {
   return (
     <div className="bg-brand-50 border border-brand-100 rounded-xl p-4 space-y-4">
@@ -63,6 +95,7 @@ export default function VehiculoInfo({ vehiculo }) {
         <BadgeFecha label="Revisión técnica" fecha={vehiculo.vencimiento_revision_tecnica} />
         <BadgeFecha label="Permiso de circulación" fecha={vehiculo.vencimiento_permiso_circulacion} />
         <BadgeFecha label="Revisión de gases" fecha={vehiculo.vencimiento_revision_gases} />
+        <BadgeAceite vehiculo={vehiculo} />
       </div>
     </div>
   )
