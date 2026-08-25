@@ -7,9 +7,9 @@ function fmtFecha(fecha) {
   return fecha ? new Date(fecha + 'T00:00:00').toLocaleDateString('es-CL') : '—'
 }
 
-function fmtAceite(v) {
-  if (v.km_actuales == null || v.km_ultimo_cambio_aceite == null || !v.intervalo_cambio_aceite) return '—'
-  const faltan = v.km_ultimo_cambio_aceite + v.intervalo_cambio_aceite - v.km_actuales
+function fmtKm(v, campoUltimo, campoIntervalo) {
+  if (v.km_actuales == null || v[campoUltimo] == null || !v[campoIntervalo]) return '—'
+  const faltan = v[campoUltimo] + v[campoIntervalo] - v.km_actuales
   return faltan <= 0
     ? `Vencido (${Math.abs(faltan).toLocaleString('es-CL')} km)`
     : `Faltan ${faltan.toLocaleString('es-CL')} km`
@@ -21,6 +21,9 @@ const VACIO = {
   vencimiento_seguro: '', vencimiento_revision_tecnica: '',
   vencimiento_permiso_circulacion: '', vencimiento_revision_gases: '',
   km_mantencion: '', km_ultimo_cambio_aceite: '', intervalo_cambio_aceite: '',
+  km_ultimo_cambio_filtro_aceite: '', intervalo_cambio_filtro_aceite: '',
+  km_ultimo_cambio_filtro_aire: '', intervalo_cambio_filtro_aire: '',
+  km_ultimo_cambio_filtro_polen: '', intervalo_cambio_filtro_polen: '',
 }
 
 function Modal({ vehiculo, onCerrar, onGuardado }) {
@@ -38,6 +41,12 @@ function Modal({ vehiculo, onCerrar, onGuardado }) {
       km_mantencion: vehiculo.km_mantencion ?? '',
       km_ultimo_cambio_aceite: vehiculo.km_ultimo_cambio_aceite ?? '',
       intervalo_cambio_aceite: vehiculo.intervalo_cambio_aceite ?? '',
+      km_ultimo_cambio_filtro_aceite: vehiculo.km_ultimo_cambio_filtro_aceite ?? '',
+      intervalo_cambio_filtro_aceite: vehiculo.intervalo_cambio_filtro_aceite ?? '',
+      km_ultimo_cambio_filtro_aire: vehiculo.km_ultimo_cambio_filtro_aire ?? '',
+      intervalo_cambio_filtro_aire: vehiculo.intervalo_cambio_filtro_aire ?? '',
+      km_ultimo_cambio_filtro_polen: vehiculo.km_ultimo_cambio_filtro_polen ?? '',
+      intervalo_cambio_filtro_polen: vehiculo.intervalo_cambio_filtro_polen ?? '',
     }
   )
   const [guardando, setGuardando] = useState(false)
@@ -68,6 +77,12 @@ function Modal({ vehiculo, onCerrar, onGuardado }) {
       km_mantencion: form.km_mantencion !== '' ? Number(form.km_mantencion) : null,
       km_ultimo_cambio_aceite: form.km_ultimo_cambio_aceite !== '' ? Number(form.km_ultimo_cambio_aceite) : null,
       intervalo_cambio_aceite: form.intervalo_cambio_aceite !== '' ? Number(form.intervalo_cambio_aceite) : null,
+      km_ultimo_cambio_filtro_aceite: form.km_ultimo_cambio_filtro_aceite !== '' ? Number(form.km_ultimo_cambio_filtro_aceite) : null,
+      intervalo_cambio_filtro_aceite: form.intervalo_cambio_filtro_aceite !== '' ? Number(form.intervalo_cambio_filtro_aceite) : null,
+      km_ultimo_cambio_filtro_aire: form.km_ultimo_cambio_filtro_aire !== '' ? Number(form.km_ultimo_cambio_filtro_aire) : null,
+      intervalo_cambio_filtro_aire: form.intervalo_cambio_filtro_aire !== '' ? Number(form.intervalo_cambio_filtro_aire) : null,
+      km_ultimo_cambio_filtro_polen: form.km_ultimo_cambio_filtro_polen !== '' ? Number(form.km_ultimo_cambio_filtro_polen) : null,
+      intervalo_cambio_filtro_polen: form.intervalo_cambio_filtro_polen !== '' ? Number(form.intervalo_cambio_filtro_polen) : null,
     }
 
     setGuardando(true)
@@ -155,6 +170,30 @@ function Modal({ vehiculo, onCerrar, onGuardado }) {
             <label className="block text-xs font-medium text-gray-500 mb-1">Cada cuántos km cambiar aceite</label>
             <input type="number" name="intervalo_cambio_aceite" value={form.intervalo_cambio_aceite} onChange={handleChange} placeholder="Ej: 5000" className={inputCls} />
           </div>
+          <div>
+            <label className="block text-xs font-medium text-gray-500 mb-1">Km último cambio filtro de aceite</label>
+            <input type="number" name="km_ultimo_cambio_filtro_aceite" value={form.km_ultimo_cambio_filtro_aceite} onChange={handleChange} placeholder="Ej: 120000" className={inputCls} />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-gray-500 mb-1">Cada cuántos km cambiar filtro de aceite</label>
+            <input type="number" name="intervalo_cambio_filtro_aceite" value={form.intervalo_cambio_filtro_aceite} onChange={handleChange} placeholder="Ej: 5000" className={inputCls} />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-gray-500 mb-1">Km último cambio filtro de aire</label>
+            <input type="number" name="km_ultimo_cambio_filtro_aire" value={form.km_ultimo_cambio_filtro_aire} onChange={handleChange} placeholder="Ej: 120000" className={inputCls} />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-gray-500 mb-1">Cada cuántos km cambiar filtro de aire</label>
+            <input type="number" name="intervalo_cambio_filtro_aire" value={form.intervalo_cambio_filtro_aire} onChange={handleChange} placeholder="Ej: 10000" className={inputCls} />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-gray-500 mb-1">Km último cambio filtro de polen</label>
+            <input type="number" name="km_ultimo_cambio_filtro_polen" value={form.km_ultimo_cambio_filtro_polen} onChange={handleChange} placeholder="Ej: 120000" className={inputCls} />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-gray-500 mb-1">Cada cuántos km cambiar filtro de polen</label>
+            <input type="number" name="intervalo_cambio_filtro_polen" value={form.intervalo_cambio_filtro_polen} onChange={handleChange} placeholder="Ej: 10000" className={inputCls} />
+          </div>
         </div>
 
         {error && <p className="mx-5 mb-3 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{error}</p>}
@@ -216,7 +255,7 @@ export default function GestionVehiculos() {
         <p className="text-sm text-gray-400 py-8 text-center">Cargando...</p>
       ) : (
         <div className="overflow-x-auto bg-white rounded-xl shadow">
-          <table className="min-w-[1000px] w-full text-sm">
+          <table className="min-w-[1400px] w-full text-sm">
             <thead>
               <tr className="border-b text-xs font-semibold text-gray-500 uppercase tracking-wide text-left">
                 <th className="px-4 py-3 whitespace-nowrap">Patente</th>
@@ -230,6 +269,9 @@ export default function GestionVehiculos() {
                 <th className="px-4 py-3 whitespace-nowrap">Rev. Gases</th>
                 <th className="px-4 py-3 whitespace-nowrap">Km Mantención</th>
                 <th className="px-4 py-3 whitespace-nowrap">Cambio Aceite</th>
+                <th className="px-4 py-3 whitespace-nowrap">Filtro Aceite</th>
+                <th className="px-4 py-3 whitespace-nowrap">Filtro Aire</th>
+                <th className="px-4 py-3 whitespace-nowrap">Filtro Polen</th>
                 <th className="px-4 py-3"></th>
               </tr>
             </thead>
@@ -246,7 +288,10 @@ export default function GestionVehiculos() {
                   <td className="px-4 py-3 whitespace-nowrap">{fmtFecha(v.vencimiento_permiso_circulacion)}</td>
                   <td className="px-4 py-3 whitespace-nowrap">{fmtFecha(v.vencimiento_revision_gases)}</td>
                   <td className="px-4 py-3 whitespace-nowrap">{v.km_mantencion != null ? v.km_mantencion.toLocaleString('es-CL') + ' km' : '—'}</td>
-                  <td className="px-4 py-3 whitespace-nowrap">{fmtAceite(v)}</td>
+                  <td className="px-4 py-3 whitespace-nowrap">{fmtKm(v, 'km_ultimo_cambio_aceite', 'intervalo_cambio_aceite')}</td>
+                  <td className="px-4 py-3 whitespace-nowrap">{fmtKm(v, 'km_ultimo_cambio_filtro_aceite', 'intervalo_cambio_filtro_aceite')}</td>
+                  <td className="px-4 py-3 whitespace-nowrap">{fmtKm(v, 'km_ultimo_cambio_filtro_aire', 'intervalo_cambio_filtro_aire')}</td>
+                  <td className="px-4 py-3 whitespace-nowrap">{fmtKm(v, 'km_ultimo_cambio_filtro_polen', 'intervalo_cambio_filtro_polen')}</td>
                   <td className="px-4 py-3 flex gap-2 justify-end">
                     <button onClick={() => setModal(v)}
                       className="text-xs px-2 py-1 rounded border border-gray-300 text-gray-500 hover:bg-gray-100">

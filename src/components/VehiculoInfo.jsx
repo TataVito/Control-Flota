@@ -40,16 +40,18 @@ function BadgeFecha({ label, fecha }) {
   )
 }
 
-function calcularAceite(vehiculo) {
-  const { km_actuales, km_ultimo_cambio_aceite, intervalo_cambio_aceite } = vehiculo
-  if (km_actuales == null || km_ultimo_cambio_aceite == null || !intervalo_cambio_aceite) return null
-  const faltan = km_ultimo_cambio_aceite + intervalo_cambio_aceite - km_actuales
+function calcularVencimientoKm(vehiculo, campoUltimo, campoIntervalo) {
+  const km_actuales = vehiculo.km_actuales
+  const km_ultimo = vehiculo[campoUltimo]
+  const intervalo = vehiculo[campoIntervalo]
+  if (km_actuales == null || km_ultimo == null || !intervalo) return null
+  const faltan = km_ultimo + intervalo - km_actuales
   const estado = faltan <= 0 ? 'vencido' : faltan <= 1000 ? 'próximo' : null
   return { faltan, estado }
 }
 
-function BadgeAceite({ vehiculo }) {
-  const info = calcularAceite(vehiculo)
+function BadgeKm({ label, vehiculo, campoUltimo, campoIntervalo }) {
+  const info = calcularVencimientoKm(vehiculo, campoUltimo, campoIntervalo)
   if (!info) return null
   const { faltan, estado } = info
   const color =
@@ -61,7 +63,7 @@ function BadgeAceite({ vehiculo }) {
 
   return (
     <div className={`border rounded-lg px-3 py-2 ${color}`}>
-      <p className="text-xs font-medium">Cambio de aceite</p>
+      <p className="text-xs font-medium">{label}</p>
       <p className="text-sm font-bold">
         {faltan <= 0
           ? `Vencido hace ${Math.abs(faltan).toLocaleString('es-CL')} km`
@@ -95,7 +97,14 @@ export default function VehiculoInfo({ vehiculo }) {
         <BadgeFecha label="Revisión técnica" fecha={vehiculo.vencimiento_revision_tecnica} />
         <BadgeFecha label="Permiso de circulación" fecha={vehiculo.vencimiento_permiso_circulacion} />
         <BadgeFecha label="Revisión de gases" fecha={vehiculo.vencimiento_revision_gases} />
-        <BadgeAceite vehiculo={vehiculo} />
+        <BadgeKm label="Cambio de aceite" vehiculo={vehiculo}
+          campoUltimo="km_ultimo_cambio_aceite" campoIntervalo="intervalo_cambio_aceite" />
+        <BadgeKm label="Filtro de aceite" vehiculo={vehiculo}
+          campoUltimo="km_ultimo_cambio_filtro_aceite" campoIntervalo="intervalo_cambio_filtro_aceite" />
+        <BadgeKm label="Filtro de aire" vehiculo={vehiculo}
+          campoUltimo="km_ultimo_cambio_filtro_aire" campoIntervalo="intervalo_cambio_filtro_aire" />
+        <BadgeKm label="Filtro de polen" vehiculo={vehiculo}
+          campoUltimo="km_ultimo_cambio_filtro_polen" campoIntervalo="intervalo_cambio_filtro_polen" />
       </div>
     </div>
   )
