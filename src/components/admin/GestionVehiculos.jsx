@@ -85,6 +85,20 @@ function Modal({ vehiculo, onCerrar, onGuardado }) {
       intervalo_cambio_filtro_polen: form.intervalo_cambio_filtro_polen !== '' ? Number(form.intervalo_cambio_filtro_polen) : null,
     }
 
+    // Advertir si el km actual cambia de forma sospechosa (baja o salta más de 5.000 km)
+    const kmAntes = esNuevo ? null : vehiculo.km_actuales
+    const kmNuevo = datos.km_actuales
+    if (kmAntes != null && kmNuevo != null && kmNuevo !== kmAntes) {
+      const fmt = n => n.toLocaleString('es-CL')
+      let aviso = null
+      if (kmNuevo < kmAntes) {
+        aviso = `El km actual BAJA de ${fmt(kmAntes)} a ${fmt(kmNuevo)} (${fmt(kmAntes - kmNuevo)} km menos).`
+      } else if (kmNuevo - kmAntes > 5000) {
+        aviso = `El km actual SUBE de ${fmt(kmAntes)} a ${fmt(kmNuevo)} (${fmt(kmNuevo - kmAntes)} km más).`
+      }
+      if (aviso && !confirm(`${aviso}\n\nRevisa que no sobre o falte un dígito. ¿Guardar igual?`)) return
+    }
+
     setGuardando(true)
     const { error: err } = esNuevo
       ? await supabase.from('vehiculos').insert([datos])
