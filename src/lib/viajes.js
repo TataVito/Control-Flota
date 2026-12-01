@@ -21,3 +21,17 @@ export function llegadaAntesDeSalida(horaSalida, horaLlegada) {
 }
 
 export const MSG_LLEGADA_ANTES = 'La hora de llegada no puede ser anterior a la hora de salida.'
+
+// Si el viaje suma más de 1.000 km, pide confirmar (suele ser un dígito de más).
+// Devuelve true si se puede guardar.
+export const KM_VIAJE_SOSPECHOSO = 1000
+export function confirmarKmViaje(kmSalida, kmLlegada) {
+  if (kmSalida === '' || kmSalida == null || kmLlegada === '' || kmLlegada == null) return true
+  const recorrido = Number(kmLlegada) - Number(kmSalida)
+  if (!(recorrido > KM_VIAJE_SOSPECHOSO)) return true
+  const fmt = n => Number(n).toLocaleString('es-CL')
+  return confirm(
+    `Este viaje suma ${fmt(recorrido)} km (de ${fmt(kmSalida)} a ${fmt(kmLlegada)}).\n\n` +
+    'Revisa que no sobre o falte un dígito. ¿Guardar igual?'
+  )
+}

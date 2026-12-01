@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import VehiculoInfo from './VehiculoInfo'
-import { subirKmVehiculo, llegadaAntesDeSalida, MSG_LLEGADA_ANTES } from '../lib/viajes'
+import { subirKmVehiculo, llegadaAntesDeSalida, MSG_LLEGADA_ANTES, confirmarKmViaje } from '../lib/viajes'
 
 const TIPOS_VIAJE = ['Trabajo', 'Traslado personal', 'Compras', 'Mantención', 'Otro']
 
@@ -128,6 +128,8 @@ export default function NuevoViaje({ onGuardado }) {
       setError(MSG_LLEGADA_ANTES)
       return
     }
+
+    if (!confirmarKmViaje(form.km_salida, form.km_llegada)) return
 
     setGuardando(true)
 

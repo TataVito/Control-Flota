@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
-import { subirKmVehiculo, llegadaAntesDeSalida, MSG_LLEGADA_ANTES } from '../lib/viajes'
+import { subirKmVehiculo, llegadaAntesDeSalida, MSG_LLEGADA_ANTES, confirmarKmViaje } from '../lib/viajes'
 
 // El input datetime-local trabaja en el huso horario del navegador;
 // estas funciones convierten entre esa hora local y el UTC real que guarda Supabase.
@@ -51,6 +51,7 @@ function ModalEditar({ viaje, onCerrar, onGuardado }) {
       setError(MSG_LLEGADA_ANTES)
       return
     }
+    if (!confirmarKmViaje(viaje.km_salida, form.km_llegada)) return
 
     setGuardando(true)
     const { error: err } = await supabase
