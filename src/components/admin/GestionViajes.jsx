@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { supabase } from '../../lib/supabase'
+import FiltroFechas, { aplicarRangoFechas } from '../FiltroFechas'
 import { subirKmVehiculo, llegadaAntesDeSalida, MSG_LLEGADA_ANTES, confirmarKmViaje } from '../../lib/viajes'
 
 const TIPOS_VIAJE = ['Trabajo', 'Traslado personal', 'Compras', 'Mantención', 'Otro']
@@ -219,16 +220,25 @@ export default function GestionViajes() {
   const [cargando, setCargando] = useState(true)
   const [editando, setEditando] = useState(null)
   const [eliminando, setEliminando] = useState(null)
+  const [desde, setDesde] = useState('')
+  const [hasta, setHasta] = useState('')
+  const consultaActual = useRef(0)
 
-  useEffect(() => { cargar() }, [])
+  useEffect(() => { cargar() }, [desde, hasta])
 
   async function cargar() {
+    if (desde && hasta && hasta < desde) return
+    const n = ++consultaActual.current
     setCargando(true)
     const [{ data: vj }, { data: vh }, { data: ch }] = await Promise.all([
-      supabase.from('viajes').select('*, choferes!chofer_id (nombre), chofer2:choferes!chofer2_id (nombre)').order('hora_salida', { ascending: false }).limit(200),
+      aplicarRangoFechas(
+        supabase.from('viajes').select('*, choferes!chofer_id (nombre), chofer2:choferes!chofer2_id (nombre)').order('hora_salida', { ascending: false }),
+        desde, hasta
+      ),
       supabase.from('vehiculos').select('patente').order('patente'),
       supabase.from('choferes').select('id, nombre').order('nombre'),
     ])
+    if (n !== consultaActual.current) return // llegó una consulta más nueva
     setViajes(vj || [])
     setVehiculos(vh || [])
     setChoferes(ch || [])
@@ -247,6 +257,9 @@ export default function GestionViajes() {
     <div className="space-y-4">
       <h3 className="font-semibold text-gray-700">Viajes registrados ({viajes.length})</h3>
 
+      <FiltroFechas desde={desde} hasta={hasta} cantidad={viajes.length}
+        onCambiar={(d, h) => { setDesde(d); setHasta(h) }} />
+
       {editando && (
         <ModalEditar
           viaje={editando}
@@ -261,7 +274,7 @@ export default function GestionViajes() {
         <p className="text-sm text-gray-400 py-8 text-center">Cargando...</p>
       ) : viajes.length === 0 ? (
         <div className="bg-white rounded-xl shadow p-8 text-center text-gray-400 text-sm">
-          No hay viajes registrados.
+          {(desde || hasta) ? 'No hay viajes en esas fechas.' : 'No hay viajes registrados.'}
         </div>
       ) : (
         <div className="overflow-x-auto bg-white rounded-xl shadow">

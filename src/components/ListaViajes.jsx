@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { supabase } from '../lib/supabase'
+import FiltroFechas, { aplicarRangoFechas } from './FiltroFechas'
 import { subirKmVehiculo, llegadaAntesDeSalida, MSG_LLEGADA_ANTES, confirmarKmViaje } from '../lib/viajes'
 
 // El input datetime-local trabaja en el huso horario del navegador;
@@ -175,18 +176,26 @@ export default function ListaViajes() {
   const [filtroPatente, setFiltroPatente] = useState('')
   const [filtroChofer, setFiltroChofer] = useState('')
   const [viajeEditando, setViajeEditando] = useState(null)
+  const [desde, setDesde] = useState('')
+  const [hasta, setHasta] = useState('')
+  const consultaActual = useRef(0)
 
   useEffect(() => {
     cargarViajes()
-  }, [])
+  }, [desde, hasta])
 
   async function cargarViajes() {
+    if (desde && hasta && hasta < desde) return
+    const n = ++consultaActual.current
     setCargando(true)
-    const { data } = await supabase
-      .from('viajes')
-      .select('*, choferes!chofer_id (nombre, rut), chofer2:choferes!chofer2_id (nombre)')
-      .order('hora_salida', { ascending: false })
-      .limit(200)
+    const { data } = await aplicarRangoFechas(
+      supabase
+        .from('viajes')
+        .select('*, choferes!chofer_id (nombre, rut), chofer2:choferes!chofer2_id (nombre)')
+        .order('hora_salida', { ascending: false }),
+      desde, hasta
+    )
+    if (n !== consultaActual.current) return // llegó una consulta más nueva
     setViajes(data || [])
     setCargando(false)
   }
@@ -197,7 +206,7 @@ export default function ListaViajes() {
     return matchPatente && matchChofer
   })
 
-  if (cargando) {
+  if (cargando && viajes.length === 0 && !desde && !hasta) {
     return <div className="flex justify-center py-16 text-gray-400 text-sm">Cargando historial...</div>
   }
 
@@ -229,12 +238,15 @@ export default function ListaViajes() {
         />
       </div>
 
+      <FiltroFechas desde={desde} hasta={hasta} cantidad={viajes.length}
+        onCambiar={(d, h) => { setDesde(d); setHasta(h) }} />
+
       {viajesFiltrados.length === 0 ? (
         <div className="bg-white rounded-xl shadow p-8 text-center text-gray-400 text-sm">
-          No hay viajes registrados.
+          {cargando ? 'Cargando...' : (desde || hasta) ? 'No hay viajes en esas fechas.' : 'No hay viajes registrados.'}
         </div>
       ) : (
-        <div className="overflow-x-auto bg-white rounded-xl shadow">
+        <div className={`overflow-x-auto bg-white rounded-xl shadow ${cargando ? 'opacity-50' : ''}`}>
           <table className="min-w-[900px] w-full text-sm">
             <thead>
               <tr className="border-b border-gray-200 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
