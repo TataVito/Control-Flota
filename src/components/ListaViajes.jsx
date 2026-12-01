@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
+import { subirKmVehiculo, llegadaAntesDeSalida, MSG_LLEGADA_ANTES } from '../lib/viajes'
 
 // El input datetime-local trabaja en el huso horario del navegador;
 // estas funciones convierten entre esa hora local y el UTC real que guarda Supabase.
@@ -46,6 +47,10 @@ function ModalEditar({ viaje, onCerrar, onGuardado }) {
       setError(`El km de llegada no puede ser menor al de salida (${viaje.km_salida?.toLocaleString('es-CL')}).`)
       return
     }
+    if (llegadaAntesDeSalida(viaje.hora_salida, form.hora_llegada)) {
+      setError(MSG_LLEGADA_ANTES)
+      return
+    }
 
     setGuardando(true)
     const { error: err } = await supabase
@@ -65,10 +70,7 @@ function ModalEditar({ viaje, onCerrar, onGuardado }) {
 
     // Actualizar odómetro del vehículo
     if (form.km_llegada) {
-      await supabase
-        .from('vehiculos')
-        .update({ km_actuales: Number(form.km_llegada) })
-        .eq('patente', viaje.patente)
+      await subirKmVehiculo(viaje.patente, form.km_llegada)
     }
 
     setGuardando(false)

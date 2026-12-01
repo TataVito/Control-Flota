@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import VehiculoInfo from './VehiculoInfo'
+import { subirKmVehiculo, llegadaAntesDeSalida, MSG_LLEGADA_ANTES } from '../lib/viajes'
 
 const TIPOS_VIAJE = ['Trabajo', 'Traslado personal', 'Compras', 'Mantención', 'Otro']
 
@@ -51,7 +52,7 @@ export default function NuevoViaje({ onGuardado }) {
 
     const [{ data }, { data: ultimosViajes }] = await Promise.all([
       supabase.from('vehiculos').select('*').eq('patente', patente).single(),
-      supabase.from('viajes').select('id, km_llegada').eq('patente', patente).order('id', { ascending: false }).limit(1),
+      supabase.from('viajes').select('id, km_llegada').eq('patente', patente).order('hora_salida', { ascending: false }).order('created_at', { ascending: false }).limit(1),
     ])
 
     setVehiculoSeleccionado(data || null)
@@ -123,6 +124,11 @@ export default function NuevoViaje({ onGuardado }) {
       return
     }
 
+    if (llegadaAntesDeSalida(form.hora_salida, form.hora_llegada)) {
+      setError(MSG_LLEGADA_ANTES)
+      return
+    }
+
     setGuardando(true)
 
     // Buscar el viaje anterior sin km_llegada ANTES de insertar el nuevo
@@ -133,9 +139,10 @@ export default function NuevoViaje({ onGuardado }) {
         .select('id')
         .eq('patente', form.patente)
         .is('km_llegada', null)
-        .order('id', { ascending: false })
+        .order('hora_salida', { ascending: false })
+        .order('created_at', { ascending: false })
         .limit(1)
-        .single()
+        .maybeSingle()
       anteriorViajeId = prev?.id || null
     }
 
@@ -163,10 +170,7 @@ export default function NuevoViaje({ onGuardado }) {
 
     // Actualizar km_actuales del vehículo
     if (form.km_llegada) {
-      await supabase
-        .from('vehiculos')
-        .update({ km_actuales: Number(form.km_llegada) })
-        .eq('patente', form.patente)
+      await subirKmVehiculo(form.patente, form.km_llegada)
     } else if (sinKmAnterior && form.km_salida) {
       if (anteriorViajeId) {
         await supabase
@@ -175,10 +179,7 @@ export default function NuevoViaje({ onGuardado }) {
           .eq('id', anteriorViajeId)
       }
 
-      await supabase
-        .from('vehiculos')
-        .update({ km_actuales: Number(form.km_salida) })
-        .eq('patente', form.patente)
+      await subirKmVehiculo(form.patente, form.km_salida)
     }
 
     setGuardando(false)

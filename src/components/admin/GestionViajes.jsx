@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../../lib/supabase'
+import { subirKmVehiculo, llegadaAntesDeSalida, MSG_LLEGADA_ANTES } from '../../lib/viajes'
 
 const TIPOS_VIAJE = ['Trabajo', 'Traslado personal', 'Compras', 'Mantención', 'Otro']
 
@@ -64,6 +65,10 @@ function ModalEditar({ viaje, vehiculos, choferes, onCerrar, onGuardado }) {
       setError(`El km de llegada no puede ser menor al de salida (${Number(form.km_salida).toLocaleString('es-CL')}).`)
       return
     }
+    if (llegadaAntesDeSalida(form.hora_salida, form.hora_llegada)) {
+      setError(MSG_LLEGADA_ANTES)
+      return
+    }
 
     setGuardando(true)
     const { error: err } = await supabase.from('viajes').update({
@@ -82,10 +87,7 @@ function ModalEditar({ viaje, vehiculos, choferes, onCerrar, onGuardado }) {
     if (err) { setError(err.message); setGuardando(false); return }
 
     if (form.km_llegada) {
-      await supabase
-        .from('vehiculos')
-        .update({ km_actuales: Number(form.km_llegada) })
-        .eq('patente', form.patente)
+      await subirKmVehiculo(form.patente, form.km_llegada)
     }
 
     setGuardando(false)
