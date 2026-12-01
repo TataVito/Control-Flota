@@ -1,18 +1,25 @@
 import { useState } from 'react'
+import { supabase, ADMIN_EMAIL } from '../lib/supabase'
 
 export default function AdminLogin({ onAcceso }) {
   const [pass, setPass] = useState('')
-  const [error, setError] = useState(false)
+  const [error, setError] = useState('')
+  const [entrando, setEntrando] = useState(false)
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
-if (pass === import.meta.env.VITE_ADMIN_PASSWORD) {
-      sessionStorage.setItem('admin_auth', '1')
-      onAcceso()
-    } else {
-      setError(true)
+    if (!pass || entrando) return
+    setEntrando(true)
+    const { error: err } = await supabase.auth.signInWithPassword({ email: ADMIN_EMAIL, password: pass })
+    setEntrando(false)
+    if (err) {
+      setError(err.status === 400 || /invalid/i.test(err.message)
+        ? 'Contraseña incorrecta'
+        : 'No se pudo conectar. Revisa tu conexión e inténtalo de nuevo.')
       setPass('')
+      return
     }
+    onAcceso()
   }
 
   return (
@@ -28,7 +35,7 @@ if (pass === import.meta.env.VITE_ADMIN_PASSWORD) {
           <input
             type="password"
             value={pass}
-            onChange={e => { setPass(e.target.value); setError(false) }}
+            onChange={e => { setPass(e.target.value); setError('') }}
             placeholder="Contraseña"
             autoFocus
             className={`w-full border rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 ${
@@ -38,13 +45,14 @@ if (pass === import.meta.env.VITE_ADMIN_PASSWORD) {
             }`}
           />
           {error && (
-            <p className="text-xs text-red-500 text-center">Contraseña incorrecta</p>
+            <p className="text-xs text-red-500 text-center">{error}</p>
           )}
           <button
             type="submit"
-            className="w-full bg-brand hover:bg-brand-dark text-white font-medium py-2.5 rounded-lg transition-colors text-sm"
+            disabled={entrando}
+            className="w-full disabled:opacity-60 bg-brand hover:bg-brand-dark text-white font-medium py-2.5 rounded-lg transition-colors text-sm"
           >
-            Ingresar
+            {entrando ? 'Entrando…' : 'Ingresar'}
           </button>
         </form>
       </div>

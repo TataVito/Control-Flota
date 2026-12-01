@@ -12,4 +12,11 @@ if (!supabaseUrl || !supabaseAnonKey) {
   )
 }
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey)
+// La sesión de Administración dura lo que la pestaña (igual que antes).
+export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+  auth: { storage: window.sessionStorage, persistSession: true },
+})
+
+// Usuario de Supabase Auth que entra a Administración.
+// La contraseña la revisa Supabase: ya no viaja dentro de la app.
+export const ADMIN_EMAIL = 'admin@controlflota.cl'

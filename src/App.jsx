@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { supabase } from './lib/supabase'
 import NuevoViaje from './components/NuevoViaje'
 import ListaViajes from './components/ListaViajes'
 import AdminLogin from './components/AdminLogin'
@@ -8,17 +9,22 @@ import ControlVehiculos from './components/ControlVehiculos'
 export default function App() {
   const [vista, setVista] = useState('nuevo')
   const [refreshKey, setRefreshKey] = useState(0)
-  const [adminAuth, setAdminAuth] = useState(
-    () => sessionStorage.getItem('admin_auth') === '1'
-  )
+  const [adminAuth, setAdminAuth] = useState(false)
+
+  // La sesión de Administración la lleva Supabase Auth.
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setAdminAuth(!!data.session))
+    const { data } = supabase.auth.onAuthStateChange((_e, session) => setAdminAuth(!!session))
+    return () => data.subscription.unsubscribe()
+  }, [])
 
   function handleViajeGuardado() {
     setRefreshKey(k => k + 1)
     setVista('historial')
   }
 
-  function handleCerrarSesionAdmin() {
-    sessionStorage.removeItem('admin_auth')
+  async function handleCerrarSesionAdmin() {
+    await supabase.auth.signOut()
     setAdminAuth(false)
     setVista('nuevo')
   }
