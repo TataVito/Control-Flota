@@ -5,6 +5,7 @@ import ListaViajes from './components/ListaViajes'
 import AdminLogin from './components/AdminLogin'
 import Admin from './components/Admin'
 import ControlVehiculos from './components/ControlVehiculos'
+import Documentos from './components/Documentos'
 
 export default function App() {
   const [vista, setVista] = useState('nuevo')
@@ -38,7 +39,7 @@ export default function App() {
             <h1 className="text-lg sm:text-xl font-bold tracking-wide">Control de Flota</h1>
           </div>
           <nav className="flex gap-1.5 sm:gap-2 overflow-x-auto -mx-1 px-1">
-            {['nuevo', 'historial', 'control', 'admin'].map(v => (
+            {['nuevo', 'historial', 'control', 'documentos', 'admin'].map(v => (
               <button
                 key={v}
                 onClick={() => setVista(v)}
@@ -48,7 +49,7 @@ export default function App() {
                     : 'text-red-100 hover:bg-brand-light'
                 }`}
               >
-                {v === 'nuevo' ? 'Nuevo viaje' : v === 'historial' ? 'Historial' : v === 'control' ? 'Control' : 'Administración'}
+                {v === 'nuevo' ? 'Nuevo viaje' : v === 'historial' ? 'Historial' : v === 'control' ? 'Control' : v === 'documentos' ? 'Documentos' : 'Administración'}
               </button>
             ))}
           </nav>
@@ -59,6 +60,7 @@ export default function App() {
         {vista === 'nuevo' && <NuevoViaje onGuardado={handleViajeGuardado} />}
         {vista === 'historial' && <ListaViajes key={refreshKey} />}
         {vista === 'control' && <ControlVehiculos />}
+        {vista === 'documentos' && <Documentos esAdmin={adminAuth} />}
         {vista === 'admin' && (
           adminAuth
             ? <Admin onCerrarSesion={handleCerrarSesionAdmin} />
