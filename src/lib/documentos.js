@@ -3,13 +3,15 @@ import { supabase } from './supabase'
 export const BUCKET = 'documentos-vehiculos'
 export const MAX_BYTES = 10 * 1024 * 1024
 
-// Los 4 documentos del vehículo. Cada uno está ligado a la fecha de vencimiento
+// Documentos del vehículo. Los que tienen «campo» están ligados a la fecha de vencimiento
 // del vehículo, que es la que usan los avisos de «Nuevo viaje» y «Control».
 export const TIPOS = [
   { id: 'soap',      label: 'SOAP',                      campo: 'vencimiento_seguro' },
   { id: 'permiso',   label: 'Permiso de circulación',    campo: 'vencimiento_permiso_circulacion' },
   { id: 'revision',  label: 'Revisión técnica',          campo: 'vencimiento_revision_tecnica' },
   { id: 'gases',     label: 'Revisión de gases',         campo: 'vencimiento_revision_gases' },
+  // Sin fecha en la ficha del vehículo: el vencimiento es opcional y no entra en los avisos.
+  { id: 'tct',       label: 'TCT',                       campo: null },
 ]
 export const tipoPorId = id => TIPOS.find(t => t.id === id) || { id, label: id, campo: null }
 
