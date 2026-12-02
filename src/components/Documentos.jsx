@@ -55,7 +55,7 @@ function Tarjeta({ titulo, doc, vencimiento, anteriores, urls, esAdmin, onEditar
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="text-sm font-semibold text-gray-800">{titulo}</p>
-          {doc?.notas && doc.tipo !== 'otro' && <p className="text-xs text-gray-500 mt-0.5">{doc.notas}</p>}
+          {doc?.notas && <p className="text-xs text-gray-500 mt-0.5">{doc.notas}</p>}
         </div>
         {vencimiento !== undefined && (
           <div className="text-right shrink-0">
@@ -71,9 +71,7 @@ function Tarjeta({ titulo, doc, vencimiento, anteriores, urls, esAdmin, onEditar
           <div className="flex gap-1.5">
             {doc ? (
               <>
-                {doc.tipo !== 'otro' && (
-                  <button onClick={() => onAgregar()} className="text-xs px-2 py-1 rounded border border-gray-300 bg-white text-gray-600 hover:bg-gray-50">Renovar</button>
-                )}
+                <button onClick={() => onAgregar()} className="text-xs px-2 py-1 rounded border border-gray-300 bg-white text-gray-600 hover:bg-gray-50">Renovar</button>
                 <button onClick={() => onEditar(doc)} className="text-xs px-2 py-1 rounded border border-gray-300 bg-white text-gray-600 hover:bg-gray-50">Editar</button>
                 <button onClick={() => onBorrar(doc)} className="text-xs px-2 py-1 rounded border border-red-200 bg-white text-red-600 hover:bg-red-50">Borrar</button>
               </>
@@ -128,7 +126,6 @@ function Formulario({ patente, inicial, onCerrar, onGuardado }) {
     e.preventDefault()
     setError('')
     if (tipo.campo && !form.vencimiento) return setError('Indica la fecha de vencimiento.')
-    if (form.tipo === 'otro' && !form.notas.trim()) return setError('Escribe qué documento es (ej.: «Certificado de gases del fabricante»).')
     if (!editando && !archivo && !confirm('No elegiste archivo. ¿Guardar solo la fecha?')) return
 
     setGuardando(true)
@@ -197,10 +194,10 @@ function Formulario({ patente, inicial, onCerrar, onGuardado }) {
 
         <div>
           <label className="block text-xs font-medium text-gray-500 mb-1">
-            Notas {form.tipo === 'otro' ? '(qué documento es)' : <span className="text-gray-400">(opcional)</span>}
+            Notas <span className="text-gray-400">(opcional)</span>
           </label>
           <input value={form.notas} onChange={e => setForm(f => ({ ...f, notas: e.target.value }))} className={inputCls}
-            placeholder={form.tipo === 'otro' ? 'Ej.: Certificado de homologación' : 'Ej.: Compañía, n° de póliza'} />
+            placeholder="Ej.: Compañía, n° de póliza" />
         </div>
 
         {error && <p className="text-sm text-red-600">{error}</p>}
@@ -252,10 +249,6 @@ export default function Documentos({ esAdmin }) {
     const lista = []
     for (const t of TIPOS) {
       const deTipo = docs.filter(d => d.tipo === t.id)
-      if (t.id === 'otro') {
-        deTipo.forEach(d => lista.push({ key: d.id, tipo: t.id, titulo: d.notas || 'Otro documento', doc: d, vencimiento: d.vencimiento || undefined, anteriores: [] }))
-        continue
-      }
       // El vigente es el de vencimiento más lejano; si no tienen fecha, el más nuevo.
       const orden = [...deTipo].sort((a, b) =>
         (b.vencimiento || '').localeCompare(a.vencimiento || '') || b.created_at.localeCompare(a.created_at))
@@ -320,12 +313,6 @@ export default function Documentos({ esAdmin }) {
               <p className="text-xl font-bold text-gray-800">{vehiculo.patente}</p>
               <p className="text-sm text-gray-500">{[vehiculo.tipo, vehiculo.marca, vehiculo.modelo, vehiculo.anio].filter(Boolean).join(' · ')}</p>
             </div>
-            {esAdmin && (
-              <button onClick={() => setFormulario({ tipo: 'otro' })}
-                className="px-4 py-2 text-sm rounded-lg bg-brand hover:bg-brand-dark text-white font-medium">
-                + Otro documento
-              </button>
-            )}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
