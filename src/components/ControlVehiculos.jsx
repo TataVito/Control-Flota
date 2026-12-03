@@ -42,11 +42,17 @@ function Badge({ estado, texto }) {
   )
 }
 
-function FechaBadge({ fecha }) {
+// Las 6 fechas que controla esta vista (TCT y póliza vienen de Documentos).
+function fechasDe(v) {
+  return [v.vencimiento_seguro, v.vencimiento_revision_tecnica, v.vencimiento_permiso_circulacion,
+    v.vencimiento_revision_gases, v.venc_tct, v.venc_poliza]
+}
+
+function FechaBadge({ fecha, subido }) {
   const estado = estadoFecha(fecha)
   const texto = fecha
     ? new Date(fecha + 'T00:00:00').toLocaleDateString('es-CL')
-    : null
+    : subido ? 'Sin fecha' : null
   return <Badge estado={estado} texto={texto} />
 }
 
@@ -67,16 +73,28 @@ export default function ControlVehiculos() {
 
   async function cargar() {
     setCargando(true)
-    const { data } = await supabase
-      .from('vehiculos')
-      .select('patente, marca, modelo, tipo, km_actuales, vencimiento_seguro, vencimiento_revision_tecnica, vencimiento_permiso_circulacion, vencimiento_revision_gases, km_mantencion')
-      .order('patente')
-    setVehiculos(data || [])
+    const [{ data }, { data: docs }] = await Promise.all([
+      supabase
+        .from('vehiculos')
+        .select('patente, marca, modelo, tipo, km_actuales, vencimiento_seguro, vencimiento_revision_tecnica, vencimiento_permiso_circulacion, vencimiento_revision_gases, km_mantencion')
+        .order('patente'),
+      supabase.from('vehiculo_documentos').select('patente, tipo, vencimiento').in('tipo', ['tct', 'poliza']),
+    ])
+    // TCT y póliza: vale el documento que vence más tarde; si se subió sin fecha, queda «Sin fecha».
+    const extra = {}
+    for (const d of docs || []) {
+      const e = (extra[d.patente] ||= {})
+      const campo = d.tipo === 'tct' ? 'venc_tct' : 'venc_poliza'
+      if (d.vencimiento) { if (!e[campo] || d.vencimiento > e[campo]) e[campo] = d.vencimiento }
+      else if (!e[campo]) e[campo] = null
+      e[campo + '_hay'] = true
+    }
+    setVehiculos((data || []).map(v => ({ ...v, ...extra[v.patente] })))
     setCargando(false)
   }
 
   function tieneProblema(v) {
-    const fechas = [v.vencimiento_seguro, v.vencimiento_revision_tecnica, v.vencimiento_permiso_circulacion, v.vencimiento_revision_gases]
+    const fechas = fechasDe(v)
     const hayFechaVencida = fechas.some(f => estadoFecha(f) === 'vencido')
     const hayFechaProxima = fechas.some(f => estadoFecha(f) === 'proximo')
     const hayKmVencido = estadoKm(v.km_actuales, v.km_mantencion) === 'vencido'
@@ -89,12 +107,12 @@ export default function ControlVehiculos() {
   const lista = vehiculos.filter(tieneProblema)
 
   const contVencidos = vehiculos.filter(v => {
-    const fechas = [v.vencimiento_seguro, v.vencimiento_revision_tecnica, v.vencimiento_permiso_circulacion, v.vencimiento_revision_gases]
+    const fechas = fechasDe(v)
     return fechas.some(f => estadoFecha(f) === 'vencido') || estadoKm(v.km_actuales, v.km_mantencion) === 'vencido'
   }).length
 
   const contProximos = vehiculos.filter(v => {
-    const fechas = [v.vencimiento_seguro, v.vencimiento_revision_tecnica, v.vencimiento_permiso_circulacion, v.vencimiento_revision_gases]
+    const fechas = fechasDe(v)
     const tieneVencido = fechas.some(f => estadoFecha(f) === 'vencido') || estadoKm(v.km_actuales, v.km_mantencion) === 'vencido'
     if (tieneVencido) return false
     return fechas.some(f => estadoFecha(f) === 'proximo') || estadoKm(v.km_actuales, v.km_mantencion) === 'proximo'
@@ -147,50 +165,56 @@ export default function ControlVehiculos() {
         <div className="overflow-x-auto bg-white rounded-xl shadow">
           <table className="min-w-[900px] w-full text-sm">
             <thead>
-              <tr className="border-b text-xs font-semibold text-gray-500 uppercase tracking-wide text-left">
-                <th className="px-4 py-3 whitespace-nowrap">Patente</th>
-                <th className="px-4 py-3 whitespace-nowrap">Vehículo</th>
-                <th className="px-4 py-3 whitespace-nowrap">SOAP</th>
-                <th className="px-4 py-3 whitespace-nowrap">Rev. Técnica</th>
-                <th className="px-4 py-3 whitespace-nowrap">Permiso Circ.</th>
-                <th className="px-4 py-3 whitespace-nowrap">Rev. Gases</th>
-                <th className="px-4 py-3 whitespace-nowrap">Km Mantención</th>
-                <th className="px-4 py-3 whitespace-nowrap text-right">Km actuales</th>
+              <tr className="border-b text-xs font-semibold text-gray-500 uppercase text-left">
+                <th className="px-2.5 py-3 whitespace-nowrap">Vehículo</th>
+                <th className="px-2.5 py-3 whitespace-nowrap">SOAP</th>
+                <th className="px-2.5 py-3 whitespace-nowrap">Rev. Técnica</th>
+                <th className="px-2.5 py-3 whitespace-nowrap">Permiso</th>
+                <th className="px-2.5 py-3 whitespace-nowrap">Rev. Gases</th>
+                <th className="px-2.5 py-3 whitespace-nowrap">TCT</th>
+                <th className="px-2.5 py-3 whitespace-nowrap">Póliza</th>
+                <th className="px-2.5 py-3 whitespace-nowrap">Mantención</th>
+                <th className="px-2.5 py-3 whitespace-nowrap text-right">Km actual</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
               {lista.map(v => {
                 const estados = [
-                  estadoFecha(v.vencimiento_seguro),
-                  estadoFecha(v.vencimiento_revision_tecnica),
-                  estadoFecha(v.vencimiento_permiso_circulacion),
-                  estadoFecha(v.vencimiento_revision_gases),
+                  ...fechasDe(v).map(estadoFecha),
                   estadoKm(v.km_actuales, v.km_mantencion),
                 ]
                 const rowVencido = estados.includes('vencido')
                 const rowProximo = !rowVencido && estados.includes('proximo')
                 return (
                   <tr key={v.patente} className={`${rowVencido ? 'bg-red-50' : rowProximo ? 'bg-amber-50' : 'hover:bg-gray-50'}`}>
-                    <td className="px-4 py-3 whitespace-nowrap font-semibold text-brand">{v.patente}</td>
-                    <td className="px-4 py-3 whitespace-nowrap text-gray-600">
-                      {[v.marca, v.modelo].filter(Boolean).join(' ') || v.tipo || '—'}
+                    <td className="px-2.5 py-2.5">
+                      <p className="font-semibold text-brand whitespace-nowrap">{v.patente}</p>
+                      <p className="text-xs text-gray-500 max-w-[160px] truncate" title={[v.marca, v.modelo].filter(Boolean).join(' ')}>
+                        {[v.marca, v.modelo].filter(Boolean).join(' ') || v.tipo || '—'}
+                      </p>
                     </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
+                    <td className="px-2.5 py-2.5 whitespace-nowrap">
                       <FechaBadge fecha={v.vencimiento_seguro} />
                     </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
+                    <td className="px-2.5 py-2.5 whitespace-nowrap">
                       <FechaBadge fecha={v.vencimiento_revision_tecnica} />
                     </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
+                    <td className="px-2.5 py-2.5 whitespace-nowrap">
                       <FechaBadge fecha={v.vencimiento_permiso_circulacion} />
                     </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
+                    <td className="px-2.5 py-2.5 whitespace-nowrap">
                       <FechaBadge fecha={v.vencimiento_revision_gases} />
                     </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
+                    <td className="px-2.5 py-2.5 whitespace-nowrap">
+                      <FechaBadge fecha={v.venc_tct} subido={v.venc_tct_hay} />
+                    </td>
+                    <td className="px-2.5 py-2.5 whitespace-nowrap">
+                      <FechaBadge fecha={v.venc_poliza} subido={v.venc_poliza_hay} />
+                    </td>
+                    <td className="px-2.5 py-2.5 whitespace-nowrap">
                       <KmBadge kmActuales={v.km_actuales} kmMantencion={v.km_mantencion} />
                     </td>
-                    <td className="px-4 py-3 whitespace-nowrap text-right text-gray-500">
+                    <td className="px-2.5 py-2.5 whitespace-nowrap text-right text-gray-500">
                       {v.km_actuales != null ? v.km_actuales.toLocaleString('es-CL') : '—'}
                     </td>
                   </tr>
