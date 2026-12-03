@@ -3,16 +3,20 @@ import GestionVehiculos from './admin/GestionVehiculos'
 import GestionChoferes from './admin/GestionChoferes'
 import GestionViajes from './admin/GestionViajes'
 import Reporte from './admin/Reporte'
+import Panel from './admin/Panel'
+import Respaldo from './admin/Respaldo'
 
 const TABS = [
+  { id: 'panel',     label: 'Panel' },
   { id: 'vehiculos', label: 'Vehículos' },
   { id: 'choferes',  label: 'Choferes' },
   { id: 'viajes',    label: 'Viajes' },
   { id: 'reporte',   label: 'Reporte' },
+  { id: 'respaldo',  label: 'Respaldo' },
 ]
 
 export default function Admin({ onCerrarSesion }) {
-  const [tab, setTab] = useState('vehiculos')
+  const [tab, setTab] = useState('panel')
 
   return (
     <div className="space-y-6">
@@ -27,12 +31,12 @@ export default function Admin({ onCerrarSesion }) {
       </div>
 
       {/* Sub-tabs */}
-      <div className="flex gap-1 bg-gray-100 rounded-lg p-1 w-fit">
+      <div className="flex gap-1 bg-gray-100 rounded-lg p-1 w-fit max-w-full overflow-x-auto">
         {TABS.map(t => (
           <button
             key={t.id}
             onClick={() => setTab(t.id)}
-            className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${
+            className={`px-3 sm:px-4 py-1.5 rounded-md text-sm font-medium whitespace-nowrap shrink-0 transition-colors ${
               tab === t.id
                 ? 'bg-white text-brand shadow-sm'
                 : 'text-gray-500 hover:text-gray-700'
@@ -43,10 +47,12 @@ export default function Admin({ onCerrarSesion }) {
         ))}
       </div>
 
+      {tab === 'panel'     && <Panel />}
       {tab === 'vehiculos' && <GestionVehiculos />}
       {tab === 'choferes'  && <GestionChoferes />}
       {tab === 'viajes'    && <GestionViajes />}
       {tab === 'reporte'   && <Reporte />}
+      {tab === 'respaldo'  && <Respaldo />}
     </div>
   )
 }
