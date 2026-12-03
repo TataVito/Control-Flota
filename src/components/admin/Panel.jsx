@@ -28,6 +28,9 @@ function rango(id) {
   }
 }
 
+const fmtDia = d => `${d.getDate()} ${MESES[d.getMonth()]} ${d.getFullYear()}`
+const fmtMes = d => `${MESES[d.getMonth()]} ${d.getFullYear()}`
+
 const kmDe = v => (v.km_llegada != null && v.km_salida != null && v.km_llegada >= v.km_salida) ? v.km_llegada - v.km_salida : null
 
 // ── Tooltip ────────────────────────────────────────────────────────────────
@@ -58,11 +61,14 @@ function Kpi({ label, valor, sub, alerta }) {
   )
 }
 
-function Tarjeta({ titulo, sub, children }) {
+function Tarjeta({ titulo, sub, periodo, children }) {
   return (
     <div className="bg-white rounded-xl shadow p-4 space-y-3 min-w-0">
       <div>
-        <h4 className="text-sm font-semibold text-gray-700">{titulo}</h4>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <h4 className="text-sm font-semibold text-gray-700">{titulo}</h4>
+          {periodo && <span className="text-[11px] text-gray-500 bg-gray-100 rounded-full px-2 py-0.5">{periodo}</span>}
+        </div>
         {sub && <p className="text-xs text-gray-400">{sub}</p>}
       </div>
       {children}
@@ -198,7 +204,18 @@ export default function Panel() {
     }
     const porDestino = [...destinos.values()].sort((a, b) => b.viajes - a.viajes)
 
+    // Fechas reales que cubre lo que se muestra (para rotular los gráficos).
+    const ini = desde || (lista.length ? new Date(lista[0].hora_salida) : null)
+    const fin = hasta ? new Date(hasta.getTime() - 86400000) : new Date()
+    let textoPeriodo = 'Sin viajes'
+    if (ini) {
+      if (periodo === 'mes' || periodo === 'mes_ant') textoPeriodo = fmtMes(ini)
+      else textoPeriodo = `${fmtDia(ini)} – ${fmtDia(fin)}`
+    }
+    const etiqueta = patente ? `${textoPeriodo} · ${patente}` : textoPeriodo
+
     return {
+      textoPeriodo, etiqueta,
       total: lista.length, cerrados: cerrados.length, kmTotal,
       promedio: cerrados.length ? kmTotal / cerrados.length : 0,
       abiertos: lista.filter(v => v.km_llegada == null).length,
@@ -234,6 +251,11 @@ export default function Panel() {
         </select>
       </div>
 
+      <p className="text-sm text-gray-600">
+        Período: <b className="font-semibold text-gray-800">{r.textoPeriodo}</b>
+        <span className="text-gray-400"> · {patente ? `solo ${patente}` : 'todos los vehículos'}</span>
+      </p>
+
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Kpi label="Viajes" valor={num(r.total)} sub={`${plural(r.vehiculosUsados, 'vehículo', 'vehículos')} · ${plural(r.choferesConViajes, 'chofer', 'choferes')}`} />
         <Kpi label="Km recorridos" valor={num(r.kmTotal)} sub={`en ${plural(r.cerrados, 'viaje cerrado', 'viajes cerrados')}`} />
@@ -242,34 +264,34 @@ export default function Panel() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Tarjeta titulo="Viajes por mes">
+        <Tarjeta periodo={r.etiqueta} titulo="Viajes por mes">
           <Columnas bind={bind} datos={r.meses.map(m => ({ key: m.key, label: m.label, valor: m.viajes, tip: `${m.label}\n${plural(m.viajes, 'viaje', 'viajes')}\n${num(m.km)} km` }))} />
           <EtiquetasColumnas datos={r.meses} />
         </Tarjeta>
-        <Tarjeta titulo="Km recorridos por mes">
+        <Tarjeta periodo={r.etiqueta} titulo="Km recorridos por mes">
           <Columnas bind={bind} datos={r.meses.map(m => ({ key: m.key, label: m.label, valor: m.km, tip: `${m.label}\n${num(m.km)} km\n${plural(m.viajes, 'viaje', 'viajes')}` }))} />
           <EtiquetasColumnas datos={r.meses} />
         </Tarjeta>
 
-        <Tarjeta titulo="Km por vehículo" sub="Toca una barra para ver el detalle">
+        <Tarjeta periodo={r.etiqueta} titulo="Km por vehículo" sub="Toca una barra para ver el detalle">
           <Barras bind={bind} datos={r.porVehiculo.map(g => ({ key: g.k, label: g.k, valor: g.km,
             tip: `${g.k}${r.tipoDe[g.k] ? ' · ' + r.tipoDe[g.k] : ''}\n${num(g.km)} km · ${plural(g.viajes, 'viaje', 'viajes')}` }))} />
         </Tarjeta>
-        <Tarjeta titulo="Viajes por chofer" sub="Chofer principal del viaje">
+        <Tarjeta periodo={r.etiqueta} titulo="Viajes por chofer" sub="Chofer principal del viaje">
           <Barras bind={bind} datos={r.porChofer.map(g => ({ key: g.k, label: g.k, valor: g.viajes,
             tip: `${g.k}\n${plural(g.viajes, 'viaje', 'viajes')} · ${num(g.km)} km` }))} />
         </Tarjeta>
 
-        <Tarjeta titulo="Motivo de los viajes">
+        <Tarjeta periodo={r.etiqueta} titulo="Motivo de los viajes">
           <Barras bind={bind} datos={r.porMotivo.map(g => ({ key: g.k, label: g.k, valor: g.viajes,
             tip: `${g.k}\n${plural(g.viajes, 'viaje', 'viajes')} (${Math.round(g.viajes / r.total * 100)}%)\n${num(g.km)} km` }))} />
         </Tarjeta>
-        <Tarjeta titulo="Destinos más frecuentes" sub={r.porDestino.length > 8 ? `8 de ${r.porDestino.length} destinos distintos` : null}>
+        <Tarjeta periodo={r.etiqueta} titulo="Destinos más frecuentes" sub={r.porDestino.length > 8 ? `8 de ${r.porDestino.length} destinos distintos` : null}>
           <Barras bind={bind} datos={topDestinos.map(g => ({ key: g.label, label: g.label, valor: g.viajes,
             tip: `${g.label}\n${plural(g.viajes, 'viaje', 'viajes')}` }))} />
         </Tarjeta>
 
-        <Tarjeta titulo="Viajes por día de la semana" sub="Según la hora de salida">
+        <Tarjeta periodo={r.etiqueta} titulo="Viajes por día de la semana" sub="Según la hora de salida">
           <Columnas bind={bind} datos={r.dias.map(d => ({ key: d.key, label: d.label, valor: d.viajes, tip: `${d.label}\n${plural(d.viajes, 'viaje', 'viajes')}` }))} />
           <EtiquetasColumnas datos={r.dias} />
         </Tarjeta>

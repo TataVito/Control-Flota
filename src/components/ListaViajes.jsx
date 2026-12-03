@@ -170,6 +170,17 @@ function ModalEditar({ viaje, onCerrar, onGuardado }) {
   )
 }
 
+const POR_PAGINA = 10
+
+function BotonPagina({ onClick, disabled, label, children }) {
+  return (
+    <button onClick={onClick} disabled={disabled} aria-label={label} title={label}
+      className="px-2.5 py-1 rounded-lg border border-gray-300 text-gray-600 text-xs hover:bg-gray-50 disabled:opacity-40 disabled:hover:bg-transparent">
+      {children}
+    </button>
+  )
+}
+
 export default function ListaViajes() {
   const [viajes, setViajes] = useState([])
   const [cargando, setCargando] = useState(true)
@@ -178,7 +189,11 @@ export default function ListaViajes() {
   const [viajeEditando, setViajeEditando] = useState(null)
   const [desde, setDesde] = useState('')
   const [hasta, setHasta] = useState('')
+  const [pagina, setPagina] = useState(1)
   const consultaActual = useRef(0)
+
+  // Al cambiar un filtro se vuelve a la primera página.
+  useEffect(() => { setPagina(1) }, [filtroPatente, filtroChofer, desde, hasta])
 
   useEffect(() => {
     cargarViajes()
@@ -205,6 +220,11 @@ export default function ListaViajes() {
     const matchChofer = !filtroChofer || v.choferes?.nombre?.toLowerCase().includes(filtroChofer.toLowerCase())
     return matchPatente && matchChofer
   })
+
+  const totalPaginas = Math.max(1, Math.ceil(viajesFiltrados.length / POR_PAGINA))
+  const paginaActual = Math.min(pagina, totalPaginas)
+  const primero = (paginaActual - 1) * POR_PAGINA
+  const viajesPagina = viajesFiltrados.slice(primero, primero + POR_PAGINA)
 
   if (cargando && viajes.length === 0 && !desde && !hasta) {
     return <div className="flex justify-center py-16 text-gray-400 text-sm">Cargando historial...</div>
@@ -263,7 +283,7 @@ export default function ListaViajes() {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {viajesFiltrados.map(v => {
+              {viajesPagina.map(v => {
                 const kmRecorrido = v.km_llegada && v.km_salida ? v.km_llegada - v.km_salida : null
                 const sinLlegada = !v.km_llegada
                 return (
@@ -306,9 +326,24 @@ export default function ListaViajes() {
         </div>
       )}
 
-      <p className="text-xs text-gray-400 text-right">
-        {viajesFiltrados.length} viaje{viajesFiltrados.length !== 1 ? 's' : ''}
-      </p>
+      {viajesFiltrados.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs text-gray-400">
+            {viajesFiltrados.length > POR_PAGINA
+              ? `${primero + 1}–${primero + viajesPagina.length} de ${viajesFiltrados.length} viajes`
+              : `${viajesFiltrados.length} viaje${viajesFiltrados.length !== 1 ? 's' : ''}`}
+          </p>
+          {totalPaginas > 1 && (
+            <div className="flex items-center gap-1 text-sm">
+              <BotonPagina onClick={() => setPagina(1)} disabled={paginaActual === 1} label="Primera página">«</BotonPagina>
+              <BotonPagina onClick={() => setPagina(paginaActual - 1)} disabled={paginaActual === 1} label="Página anterior">‹ Anterior</BotonPagina>
+              <span className="px-2 text-xs text-gray-500 tabular-nums whitespace-nowrap">Página {paginaActual} de {totalPaginas}</span>
+              <BotonPagina onClick={() => setPagina(paginaActual + 1)} disabled={paginaActual === totalPaginas} label="Página siguiente">Siguiente ›</BotonPagina>
+              <BotonPagina onClick={() => setPagina(totalPaginas)} disabled={paginaActual === totalPaginas} label="Última página">»</BotonPagina>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   )
 }
