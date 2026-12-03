@@ -12,6 +12,7 @@ export const TIPOS = [
   { id: 'gases',     label: 'Revisión de gases',         campo: 'vencimiento_revision_gases' },
   // Sin fecha en la ficha del vehículo: el vencimiento es opcional y no entra en los avisos.
   { id: 'tct',       label: 'TCT',                       campo: null },
+  { id: 'poliza',    label: 'Póliza de seguro',          campo: null },
 ]
 export const tipoPorId = id => TIPOS.find(t => t.id === id) || { id, label: id, campo: null }
 
