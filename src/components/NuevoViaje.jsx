@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
+import CampoDestino, { olvidarDestinos } from './CampoDestino'
 import VehiculoInfo from './VehiculoInfo'
 import { subirKmVehiculo, llegadaAntesDeSalida, MSG_LLEGADA_ANTES, confirmarKmViaje } from '../lib/viajes'
 
@@ -157,7 +158,7 @@ export default function NuevoViaje({ onGuardado }) {
         km_llegada: form.km_llegada ? Number(form.km_llegada) : null,
         hora_salida: desdeInputLocal(form.hora_salida),
         hora_llegada: desdeInputLocal(form.hora_llegada),
-        destino: form.destino,
+        destino: form.destino.trim().replace(/\s+/g, ' '),
         motivo: form.motivo,
         numero_guia: form.motivo === 'Otro' ? (form.numero_guia || null) : null,
         observaciones: form.observaciones,
@@ -184,6 +185,7 @@ export default function NuevoViaje({ onGuardado }) {
       await subirKmVehiculo(form.patente, form.km_salida)
     }
 
+    olvidarDestinos()
     setGuardando(false)
     onGuardado()
   }
@@ -285,11 +287,9 @@ export default function NuevoViaje({ onGuardado }) {
             <label className="block text-sm font-medium text-gray-600 mb-1">
               Destino <span className="text-red-500">*</span>
             </label>
-            <input
-              type="text"
-              name="destino"
+            <CampoDestino
               value={form.destino}
-              onChange={handleChange}
+              onChange={v => handleChange({ target: { name: 'destino', value: v } })}
               placeholder="Ej: Antofagasta, obras norte"
               className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/40"
             />

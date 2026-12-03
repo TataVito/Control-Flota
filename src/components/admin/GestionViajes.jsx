@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { supabase } from '../../lib/supabase'
+import CampoDestino from '../CampoDestino'
 import FiltroFechas, { aplicarRangoFechas } from '../FiltroFechas'
 import { subirKmVehiculo, llegadaAntesDeSalida, MSG_LLEGADA_ANTES, confirmarKmViaje } from '../../lib/viajes'
 
@@ -141,7 +142,7 @@ function ModalEditar({ viaje, vehiculos, choferes, onCerrar, onGuardado }) {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-medium text-gray-500 mb-1">Destino *</label>
-              <input name="destino" value={form.destino} onChange={handleChange} className={inputCls} />
+              <CampoDestino value={form.destino} onChange={v => handleChange({ target: { name: 'destino', value: v } })} className={inputCls} />
             </div>
             <div>
               <label className="block text-xs font-medium text-gray-500 mb-1">Motivo</label>
