@@ -203,15 +203,24 @@ export default function ListaViajes() {
     if (desde && hasta && hasta < desde) return
     const n = ++consultaActual.current
     setCargando(true)
-    const { data } = await aplicarRangoFechas(
-      supabase
-        .from('viajes')
-        .select('*, choferes!chofer_id (nombre, rut), chofer2:choferes!chofer2_id (nombre)')
-        .order('hora_salida', { ascending: false }),
-      desde, hasta
-    )
-    if (n !== consultaActual.current) return // llegó una consulta más nueva
-    setViajes(data || [])
+    // Trae todos los viajes, de a 1000 (límite de Supabase por consulta).
+    const todos = []
+    for (let inicio = 0; ; inicio += 1000) {
+      const { data, error } = await aplicarRangoFechas(
+        supabase
+          .from('viajes')
+          .select('*, choferes!chofer_id (nombre, rut), chofer2:choferes!chofer2_id (nombre)')
+          .order('hora_salida', { ascending: false })
+          .order('id', { ascending: true })
+          .range(inicio, inicio + 999),
+        desde, hasta, false
+      )
+      if (n !== consultaActual.current) return // llegó una consulta más nueva
+      if (error || !data) break
+      todos.push(...data)
+      if (data.length < 1000) break
+    }
+    setViajes(todos)
     setCargando(false)
   }
 
@@ -258,7 +267,7 @@ export default function ListaViajes() {
         />
       </div>
 
-      <FiltroFechas desde={desde} hasta={hasta} cantidad={viajes.length}
+      <FiltroFechas desde={desde} hasta={hasta} cantidad={viajes.length} todos
         onCambiar={(d, h) => { setDesde(d); setHasta(h) }} />
 
       {viajesFiltrados.length === 0 ? (
