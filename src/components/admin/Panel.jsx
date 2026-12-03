@@ -214,13 +214,23 @@ export default function Panel() {
     }
     const etiqueta = patente ? `${textoPeriodo} · ${patente}` : textoPeriodo
 
+    // Promedio mensual por vehículo: km del período ÷ meses desde su primer viaje del período
+    // hasta el último mes del período (cuenta también los meses en que no salió).
+    const nMes = d => d.getFullYear() * 12 + d.getMonth()
+    const primerMes = {}
+    for (const v of lista) if (primerMes[v.patente] == null) primerMes[v.patente] = nMes(new Date(v.hora_salida))
+    const promedioMensual = porVehiculo.map(g => {
+      const meses = Math.max(1, nMes(fin) - primerMes[g.k] + 1)
+      return { ...g, meses, promedio: g.km / meses }
+    }).sort((a, b) => b.promedio - a.promedio)
+
     return {
       textoPeriodo, etiqueta,
       total: lista.length, cerrados: cerrados.length, kmTotal,
       promedio: cerrados.length ? kmTotal / cerrados.length : 0,
       abiertos: lista.filter(v => v.km_llegada == null).length,
       vehiculosUsados: porVehiculo.length, choferesConViajes: porChofer.length,
-      meses, dias, porVehiculo, porChofer, porMotivo, porDestino, tipoDe,
+      meses, dias, porVehiculo, promedioMensual, porChofer, porMotivo, porDestino, tipoDe,
     }
   }, [viajes, choferes, vehiculos, periodo, patente])
 
@@ -276,6 +286,12 @@ export default function Panel() {
         <Tarjeta periodo={r.etiqueta} titulo="Km por vehículo" sub="Toca una barra para ver el detalle">
           <Barras bind={bind} datos={r.porVehiculo.map(g => ({ key: g.k, label: g.k, valor: g.km,
             tip: `${g.k}${r.tipoDe[g.k] ? ' · ' + r.tipoDe[g.k] : ''}\n${num(g.km)} km · ${plural(g.viajes, 'viaje', 'viajes')}` }))} />
+        </Tarjeta>
+        <Tarjeta periodo={r.etiqueta} titulo="Promedio mensual de km por vehículo" sub="Km recorridos ÷ meses (desde su primer viaje del período)">
+          <Barras bind={bind} datos={r.promedioMensual.map(g => ({ key: g.k, label: g.k, valor: g.promedio,
+            tip: `${g.k}${r.tipoDe[g.k] ? ' · ' + r.tipoDe[g.k] : ''}
+${num(g.promedio)} km al mes
+${num(g.km)} km en ${plural(g.meses, 'mes', 'meses')}` }))} />
         </Tarjeta>
         <Tarjeta periodo={r.etiqueta} titulo="Viajes por chofer" sub="Chofer principal del viaje">
           <Barras bind={bind} datos={r.porChofer.map(g => ({ key: g.k, label: g.k, valor: g.viajes,
