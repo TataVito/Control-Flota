@@ -5,12 +5,14 @@ import GestionViajes from './admin/GestionViajes'
 import Reporte from './admin/Reporte'
 import Panel from './admin/Panel'
 import Respaldo from './admin/Respaldo'
+import UnirDestinos from './admin/UnirDestinos'
 
 const TABS = [
   { id: 'panel',     label: 'Panel' },
   { id: 'vehiculos', label: 'Vehículos' },
   { id: 'choferes',  label: 'Choferes' },
   { id: 'viajes',    label: 'Viajes' },
+  { id: 'destinos',  label: 'Destinos' },
   { id: 'reporte',   label: 'Reporte' },
   { id: 'respaldo',  label: 'Respaldo' },
 ]
@@ -51,6 +53,7 @@ export default function Admin({ onCerrarSesion }) {
       {tab === 'vehiculos' && <GestionVehiculos />}
       {tab === 'choferes'  && <GestionChoferes />}
       {tab === 'viajes'    && <GestionViajes />}
+      {tab === 'destinos'  && <UnirDestinos />}
       {tab === 'reporte'   && <Reporte />}
       {tab === 'respaldo'  && <Respaldo />}
     </div>
