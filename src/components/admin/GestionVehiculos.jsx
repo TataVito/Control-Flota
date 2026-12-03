@@ -112,14 +112,14 @@ function Modal({ vehiculo, onCerrar, onGuardado }) {
   const inputCls = 'w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/40'
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 overflow-y-auto">
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-lg my-6">
-        <div className="flex items-center justify-between px-5 py-4 border-b">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <div className="bg-white rounded-xl shadow-xl w-full max-w-lg max-h-full flex flex-col">
+        <div className="shrink-0 flex items-center justify-between px-5 py-4 border-b">
           <h3 className="font-semibold text-gray-800">{esNuevo ? 'Nuevo vehículo' : `Editar ${vehiculo.patente}`}</h3>
           <button onClick={onCerrar} className="text-gray-400 hover:text-gray-600 text-xl leading-none">✕</button>
         </div>
 
-        <div className="px-5 py-4 grid grid-cols-2 gap-3">
+        <div className="min-h-0 overflow-y-auto px-5 py-4 grid grid-cols-2 gap-3">
           <div className="col-span-2 md:col-span-1">
             <label className="block text-xs font-medium text-gray-500 mb-1">Patente *</label>
             <input name="patente" value={form.patente} onChange={handleChange} disabled={!esNuevo}
@@ -210,9 +210,9 @@ function Modal({ vehiculo, onCerrar, onGuardado }) {
           </div>
         </div>
 
-        {error && <p className="mx-5 mb-3 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{error}</p>}
+        {error && <p className="shrink-0 mx-5 mb-3 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{error}</p>}
 
-        <div className="flex justify-end gap-2 px-5 py-4 border-t">
+        <div className="shrink-0 flex justify-end gap-2 px-5 py-4 border-t">
           <button onClick={onCerrar} className="px-4 py-2 text-sm rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-50">Cancelar</button>
           <button onClick={handleGuardar} disabled={guardando}
             className="px-4 py-2 text-sm rounded-lg bg-brand text-white font-medium hover:bg-brand-dark disabled:opacity-50">

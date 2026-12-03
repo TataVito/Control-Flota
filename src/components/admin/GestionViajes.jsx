@@ -100,9 +100,9 @@ function ModalEditar({ viaje, vehiculos, choferes, onCerrar, onGuardado }) {
   const inputCls = 'w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/40'
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 overflow-y-auto">
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-lg my-6">
-        <div className="flex items-center justify-between px-5 py-4 border-b">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <div className="bg-white rounded-xl shadow-xl w-full max-w-lg max-h-full flex flex-col">
+        <div className="shrink-0 flex items-center justify-between px-5 py-4 border-b">
           <div>
             <h3 className="font-semibold text-gray-800">Editar viaje</h3>
             <p className="text-xs text-gray-400 mt-0.5">{viaje.patente} · {viaje.destino}</p>
@@ -110,7 +110,7 @@ function ModalEditar({ viaje, vehiculos, choferes, onCerrar, onGuardado }) {
           <button onClick={onCerrar} className="text-gray-400 hover:text-gray-600 text-xl leading-none">✕</button>
         </div>
 
-        <div className="px-5 py-4 space-y-4">
+        <div className="min-h-0 overflow-y-auto px-5 py-4 space-y-4">
           {/* Patente y Chofer */}
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -200,7 +200,7 @@ function ModalEditar({ viaje, vehiculos, choferes, onCerrar, onGuardado }) {
           )}
         </div>
 
-        <div className="flex justify-end gap-2 px-5 py-4 border-t">
+        <div className="shrink-0 flex justify-end gap-2 px-5 py-4 border-t">
           <button onClick={onCerrar} className="px-4 py-2 text-sm rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-50">
             Cancelar
           </button>
